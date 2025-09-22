@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PIASO Inventory Management System - Provincial Internal Audit Service Office Quezon Province">
+  <meta name="keywords" content="inventory, management, PIASO, Quezon Province, supplies, audit">
+  <meta name="author" content="PIASO - Quezon Province">
+  <meta name="robots" content="index, follow">
+  <title>Supplies Inventory Management - PIASO</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f5f7fa;
+      color: #333;
+    }
+
+    .container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      color: white;
+      padding: 20px 0;
+      position: fixed;
+      height: 100vh;
+      overflow-y: auto;
+      transition: width 0.3s ease;
+      z-index: 1000;
+    }
+
+    .sidebar.collapsed {
+      width: 60px;
+    }
+
+    .sidebar.collapsed .logo h2,
+    .sidebar.collapsed .nav-link span {
+      display: none;
+    }
+
+    .sidebar.collapsed .logo img {
+      width: 40px;
+      height: 40px;
+    }
+
+    .sidebar-toggle {
+      position: absolute;
+      top: 25px;
+      right: -15px;
+      width: 32px;
+      height: 32px;
+      background: #4CAF50;
+      border: none;
+      border-radius: 50%;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      z-index: 1001;
+    }
+
+          .logo {
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+      
+      .logo:hover {
+        opacity: 0.8;
+      }
+
+    
+
+    .sidebar.collapsed .sidebar-toggle {
+      display: none;
+    }
+
+    .sidebar-toggle:hover {
+      background: #45a049;
+      transform: scale(1.1);
+    }
+
+    .sidebar-toggle i {
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar.collapsed .sidebar-toggle i {
+  transform: rotate(90deg);
+}
+
+    .logo {
+      text-align: center;
+      padding: 25px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 25px;
+      transition: all 0.3s ease;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .logo:hover {
+      opacity: 0.9;
+      transform: scale(1.02);
+    }
+
+    .logo-container {
+      position: relative;
+      display: inline-block;
+    }
+
+    .logo-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .logo:hover .logo-overlay {
+      opacity: 1;
+    }
+
+    .sidebar.collapsed .logo {
+      padding: 15px 10px;
+      margin-bottom: 15px;
+    }
+
+    .logo img {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      margin-bottom: 12px;
+      object-fit: cover;
+      border: 3px solid rgba(255,255,255,0.2);
+    }
+
+    .logo h2 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-top: 12px;
+      letter-spacing: 1px;
+    }
+
+    .nav-menu {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .nav-item {
+      margin: 0;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      color: rgba(255,255,255,0.8);
+      text-decoration: none;
+      transition: all 0.3s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .nav-link:hover, .nav-link.active {
+      background-color: rgba(255,255,255,0.1);
+      color: white;
+      border-left-color: #4CAF50;
+    }
+
+    .nav-link i {
+      width: 20px;
+      margin-right: 12px;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    .nav-link span {
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      margin-left: 250px;
+      padding: 40px;
+      transition: margin-left 0.3s ease;
+    }
+
+    .main-content.expanded {
+      margin-left: 60px;
+    }
+
+    /* Header */
+    .header {
+      background: white;
+      padding: 30px 40px;
+      border-radius: 10px;
+      margin-bottom: 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-left h1 {
+      color: #2c3e50;
+      font-size: 28px;
+      margin-bottom: 5px;
+    }
+
+    .header-left p {
+      color: #7f8c8d;
+      font-size: 14px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input {
+      padding: 10px 15px 10px 40px;
+      border: 1px solid #ddd;
+      border-radius: 25px;
+      width: 250px;
+      font-size: 14px;
+      padding-right: 40px;
+      transition: all 0.3s ease;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: #4CAF50;
+    }
+
+    .search-box i {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #7f8c8d;
+    }
+
+    .clear-search {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #7f8c8d;
+      cursor: pointer;
+      padding: 5px;
+      border-radius: 50%;
+      transition: all 0.3s ease;
+    }
+
+    .clear-search:hover {
+      background-color: #f8f9fa;
+      color: #495057;
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      transition: all 0.3s ease;
+    }
+
+    .user-profile {
+      position: relative;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .user-profile:hover {
+      transform: translateY(-2px);
+    }
+
+    .user-dropdown {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      background: white;
+      border-radius: 8px;
+      min-width: 200px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-10px);
+      transition: all 0.3s ease;
+      z-index: 1000;
+      margin-top: 10px;
+    }
+
+    .user-dropdown.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .user-dropdown a {
+      display: flex;
+      align-items: center;
+      padding: 12px 20px;
+      color: #333;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .user-dropdown a:last-child {
+      border-bottom: none;
+    }
+
+    .user-dropdown a:hover {
+      background: #f8f9fa;
+      color: #4CAF50;
+      transform: translateX(5px);
+    }
+
+    .user-dropdown i {
+      margin-right: 10px;
+      width: 16px;
+      text-align: center;
+    }
+
+    .dropdown-divider {
+      height: 1px;
+      background: #e9ecef;
+      margin: 5px 0;
+    }
+
+    /* Content Area */
+    .content-area {
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e9ecef;
+    }
+
+    .tab {
+      padding: 15px 25px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .tab.active {
+      background: white;
+      border-bottom-color: #4CAF50;
+      color: #4CAF50;
+    }
+
+    /* Controls */
+    .controls {
+      padding: 30px 40px;
+      border-bottom: 1px solid #e9ecef;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      color: #6c757d;
+      font-weight: 500;
+    }
+
+    .form-group input, .form-group select {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .btn:hover::before {
+      left: 100%;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      background: #4CAF50;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: #45a049;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #218838;
+    }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      padding: 30px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid #e9ecef;
+    }
+
+    th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #495057;
+    }
+
+    tr:hover {
+      background: #f8f9fa;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 5px;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    /* Footer */
+    .footer {
+      padding: 30px;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      color: white;
+      text-align: center;
+      margin-top: 80px;
+      border-radius: 10px;
+    }
+
+    .footer-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-section {
+      flex: 1;
+      min-width: 250px;
+    }
+
+    .footer-section h3 {
+      color: #4CAF50;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .footer-section p {
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+
+    .footer-links {
+      list-style: none;
+      padding: 0;
+    }
+
+    .footer-links li {
+      margin-bottom: 8px;
+    }
+
+    .footer-links a {
+      color: rgba(255,255,255,0.8);
+      text-decoration: none;
+      transition: color 0.3s ease;
+    }
+
+    .footer-links a:hover {
+      color: #4CAF50;
+    }
+
+    .social-links {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      margin-top: 15px;
+    }
+
+    .social-links a {
+      display: inline-block;
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 50%;
+      text-align: center;
+      line-height: 40px;
+      color: white;
+      text-decoration: none;
+      transition: all 0.3s ease;
+    }
+
+    .social-links a:hover {
+      background: #4CAF50;
+      transform: translateY(-2px);
+    }
+
+    .footer-bottom {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.7);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar {
+        width: 60px;
+      }
+      
+      .main-content {
+        margin-left: 60px;
+      }
+      
+      .nav-link span {
+        display: none;
+      }
+      
+      .logo h2 {
+        display: none;
+      }
+      
+      .logo img {
+        width: 40px;
+        height: 40px;
+      }
+
+      .footer-content {
+        flex-direction: column;
+        text-align: center;
+      }
+
+      .footer-section {
+        min-width: auto;
+        margin-bottom: 20px;
+      }
+
+      .social-links {
+        justify-content: center;
+      }
+    }
+
+    /* Print styles */
+    @media print {
+      .sidebar, .header, .controls, .no-print, .table-container, .footer, #yearlyInventoryContainer, .tabs {
+        display: none;
+      }
+      
+      .main-content {
+        margin-left: 0;
+      }
+      
+      input {
+        border: none;
+        background: transparent;
+      }
+      
+      /* show receipt only when printing */
+      #receiptPrintArea { display: block !important; }
+    }
+
+    /* Receipt styles (hidden on screen) */
+    #receiptPrintArea {
+      display: none;
+      padding: 20px;
+      font-size: 12px;
+    }
+    #receiptHeader { text-align: center; margin-bottom: 10px; }
+    #receiptMeta { display: flex; justify-content: space-between; margin: 10px 0; }
+    #receiptTable { width: 100%; border-collapse: collapse; }
+    #receiptTable th, #receiptTable td { border: 1px solid #000; padding: 6px; text-align: left; }
+    #receiptFooter { display: flex; justify-content: space-between; margin-top: 12px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <!-- Notification Container -->
+  <div id="notificationContainer" style="position: fixed; top: 20px; right: 20px; z-index: 10000;"></div>
+  
+  <div class="container">
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+      <div class="logo" onclick="toggleSidebar()" title="Click to toggle sidebar">
+        <div class="logo-container">
+          <img src="image/piasologo.jpg" alt="PIASO Logo">
+          <div class="#">
+          </div>
+        </div>
+        <h2>Internal Audit Service Office - Quezon Province</h2>
+      </div>
+              <ul class="nav-menu">
+          <li class="nav-item">
+            <a href="index.html" class="nav-link active">
+              <i class="fas fa-boxes"></i>
+              <span>Inventory Management</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="supplies.html" class="nav-link">
+              <i class="fas fa-chart-bar"></i>
+              <span>Supplies Management</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="history.html" class="nav-link">
+              <i class="fas fa-history"></i>
+              <span>History</span>
+            </a>
+          </li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="mainContent">
+      <!-- Header -->
+      <div class="header">
+        <div class="header-left">
+          <h1>Supplies Inventory Management</h1>
+          <p>Class supplies tracking and management system</p>
+        </div>
+        <div class="header-right">
+          <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="Search inventory..." oninput="filterInventory()">
+            <button type="button" onclick="clearSearch()" class="clear-search" title="Clear search">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="user-profile" onclick="toggleUserMenu()">
+            <div class="user-avatar">A</div>
+            <span>Admin</span>
+            <i class="fas fa-chevron-down"></i>
+            <div class="user-dropdown" id="userDropdown">
+              <a href="settings.html"><i class="fas fa-user"></i> Profile</a>
+              <a href="settings.html"><i class="fas fa-cog"></i> Settings</a>
+              <div class="dropdown-divider"></div>
+              <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Area -->
+      <div class="content-area">
+        <!-- Tabs -->
+        <div class="tabs">
+          <a href="index.html" class="tab active">All Inventory</a>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+          <div class="form-group">
+            <label>Category Filter</label>
+            <select id="categoryFilter" onchange="filterByCategory()">
+              <option value="all">All Categories</option>
+              <option value="cleaning">Cleaning Supplies</option>
+              <option value="office">Office Supplies</option>
+              <option value="hygiene">Hygiene Supplies</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Month and Year</label>
+            <input type="month" id="reportMonth">
+          </div>
+          <div class="form-group">
+            <label>Recipient</label>
+            <input type="text" id="recipientName" placeholder="To / Customer / Office">
+          </div>
+          <div class="form-group">
+            <label>Prepared By</label>
+            <input type="text" id="preparedBy" placeholder="Name">
+          </div>
+          <div class="form-group">
+            <label>Received By</label>
+            <input type="text" id="receivedBy" placeholder="Name">
+          </div>
+        <div class="form-group">
+          <label>Transaction Date</label>
+          <input type="date" id="transactionDate" value="">
+          </div>
+          <button class="btn btn-primary" onclick="addItem()">
+            <i class="fas fa-plus"></i>
+            Add Item
+          </button>
+          </button>
+          <button class="btn btn-warning" onclick="recordAllTransactions()">
+            <i class="fas fa-history"></i>
+            Record All to History
+          </button>
+          <button class="btn btn-secondary" onclick="exportToExcel()">
+            <i class="fas fa-download"></i>
+            Export to Excel
+          </button>
+          <button class="btn btn-secondary" onclick="printReceipt()">
+            <i class="fas fa-print"></i>
+            Print
+          </button>
+          <button class="btn btn-secondary" onclick="exportReceiptPDF()">
+            <i class="fas fa-file-pdf"></i>
+            Export PDF
+          </button>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+          <table id="inventoryTable">
+            <thead>
+              <tr>
+                <th style="width: 40px;"><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)"></th>
+                <th>Name</th>
+                <th>Item</th>
+                <th>Quantity</th>
+                <th>Date Issued</th>
+                <th>Item Cost</th>
+                <th>Total</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2"><strong>Grand Total</strong></td>
+                <td id="grandQty"><strong>0</strong></td>
+                <td colspan="2"></td>
+                <td id="grandTotal"><strong>₱0.00</strong></td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Print-only Receipt Area -->
+        <div id="receiptPrintArea">
+          <div id="receiptHeader">
+            <h2 id="storeName"></h2>
+            <div id="storeAddress"></div>
+            <div id="storeContacts"></div>
+          </div>
+          <div id="receiptMeta">
+            <div>NO: <span id="rNo"></span></div>
+            <div>Date: <span id="rDate"></span></div>
+          </div>
+          <div style="margin: 6px 0;">To: <span id="rTo"></span></div>
+          <table id="receiptTable">
+            <thead>
+              <tr>
+                <th style="width: 18%">Name</th>
+                <th>Item</th>
+                <th style="width: 12%">Quantity</th>
+                <th style="width: 14%">Item Cost</th>
+                <th style="width: 16%">Date Issued</th>
+                <th style="width: 16%">Total</th>
+              </tr>
+            </thead>
+            <tbody id="receiptBody"></tbody>
+          </table>
+          <div id="receiptFooter">
+            <div style="flex:1"></div>
+            <div style="flex:1; text-align:right;">Total: <span id="rTotal"></span></div>
+          </div>
+          <div style="display:flex; gap:30px; margin-top:24px;">
+            <div style="flex:1; text-align:center;">
+              <div style="border-top:1px solid #000; padding-top:4px;">Prepared By: <span id="rPreparedBy"></span></div>
+            </div>
+            <div style="flex:1; text-align:center;">
+              <div style="border-top:1px solid #000; padding-top:4px;">Received By: <span id="rReceivedBy"></span></div>
+            </div>
+          </div>
+          <div style="margin-top:8px; text-align:center; font-style: italic;">
+            "Choose joy, share kindness, and live with gratitude."
+          </div>
+          <div style="text-align:center; margin-top:6px; font-weight: 600;">We're here to serve you.</div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+          <div class="footer-content">
+            <div class="footer-section">
+              <h3>About PIASO</h3>
+              <p>Provincial Internal Audit Service Office - Quezon Province</p>
+              <p>In 2005, as per Resolution No. 2005-440 dated June 27, 2005, the Sangguniang Panlalawigan of the Provincial Government of Quezon approved the creation of Internal Audit Service of the Provincial Government</p>
+            </div>
+            
+            <div class="footer-section">
+              <h3>Quick Links</h3>
+              <ul class="footer-links">
+                <li><a href="index.html">Inventory Management</a></li>
+                <li><a href="supplies.html">Supplies Management</a></li>
+                <li><a href="history.html">History</a></li>
+              </ul>
+            </div>
+            
+            <div class="footer-section">
+              <h3>Contact Information</h3>
+              <p><i class="fas fa-map-marker-alt"></i>Ground Floor of the Social Services Building, Merchan Street, Capitol Compound, 4301</p>
+              <p><i class="fas fa-home"></i>Public & Government Service</p>
+              <p><i class="fas fa-envelope"></i>quezon.internalauditservice@gmail.com</p>
+              
+              <div class="social-links">
+                <a href="https://www.facebook.com/profile.php?id=100069551336753" target="_blank" title="Facebook">
+                  <i class="fab fa-facebook-f"></i>
+                </a>
+                </a>
+              </div>
+            </div>
+          </div>
+          
+          <div class="footer-bottom">
+            <p>&copy; 2005 PIASO - Quezon Province. All rights reserved. | Exclusive in <strong>PIASO</strong> | Created by <strong>OJT's</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Yearly Inventory Container -->
+      <div id="yearlyInventoryContainer" style="margin-top: 20px;"></div>
+    </div>
+  </div>
+<!-- -->
+  <script>
+    // Notification System
+    function showNotification(message, type = 'info') {
+      const container = document.getElementById('notificationContainer');
+      const notification = document.createElement('div');
+      notification.style.cssText = `
+        padding: 15px 20px;
+        border-radius: 5px;
+        color: white;
+        font-weight: 500;
+        margin-bottom: 10px;
+        transform: translateX(400px);
+        transition: transform 0.3s ease;
+        max-width: 300px;
+        ${type === 'success' ? 'background-color: #28a745;' : ''}
+        ${type === 'error' ? 'background-color: #dc3545;' : ''}
+        ${type === 'info' ? 'background-color: #17a2b8;' : ''}
+        ${type === 'warning' ? 'background-color: #ffc107; color: #333;' : ''}
+      `;
+      notification.textContent = message;
+      
+      container.appendChild(notification);
+      
+      // Show notification
+      setTimeout(() => notification.style.transform = 'translateX(0)', 100);
+      
+      // Hide and remove notification
+      setTimeout(() => {
+        notification.style.transform = 'translateX(400px)';
+        setTimeout(() => {
+          if (notification.parentNode) {
+            notification.parentNode.removeChild(notification);
+          }
+        }, 300);
+      }, 3000);
+    }
+
+    // Predefined list of items with categories and costs
+    const items = [
+      // Cleaning Supplies
+      { item: 'Air Freshener', cost: 293.00, category: 'cleaning' },
+      { item: 'Bleaching Liquid', cost: 52.00, category: 'cleaning' },
+      { item: 'Broom', cost: 234.00, category: 'cleaning' },
+      { item: 'Brush', cost: 65.00, category: 'cleaning' },
+      { item: 'Dishwashing Liquid', cost: 164.00, category: 'cleaning' },
+      { item: 'Disinfectant Liquid', cost: 429.00, category: 'cleaning' },
+      { item: 'Disinfectant Spray', cost: 663.00, category: 'cleaning' },
+      { item: 'Doormat', cost: 98.00, category: 'cleaning' },
+      { item: 'Dustpan', cost: 62.00, category: 'cleaning' },
+      { item: 'Furniture Polish Spray', cost: 495.00, category: 'cleaning' },
+      { item: 'Garbage Bag (100pcs, small)', cost: 163.00, category: 'cleaning' },
+      { item: 'Garbage Bag (100pcs, medium)', cost: 285.00, category: 'cleaning' },
+      { item: 'Glass Cleaner', cost: 220.00, category: 'cleaning' },
+      { item: 'Hand Glove', cost: 114.00, category: 'cleaning' },
+      { item: 'Insect Killer Spray', cost: 120.00, category: 'cleaning' },
+      { item: 'Powder Cleanser', cost: 104.00, category: 'cleaning' },
+      { item: 'Powder Detergent', cost: 9.00, category: 'cleaning' },
+      { item: 'Scouring Pad', cost: 31.00, category: 'cleaning' },
+      { item: 'Toilet Bowl Cleaning Strip', cost: 83.00, category: 'cleaning' },
+      { item: 'Toilet Bowl Cleaner', cost: 145.00, category: 'cleaning' },
+      { item: 'Toilet Deodorizer (jasmine)', cost: 45.00, category: 'cleaning' },
+      { item: 'Toilet Deodorizer (sampaguita)', cost: 60.00, category: 'cleaning' },
+      { item: 'Toilet Floor Brush', cost: 34.00, category: 'cleaning' },
+      
+      // Office Supplies
+      { item: 'Battery (AA 4\'s)', cost: 117.00, category: 'office' },
+      { item: 'Battery (AAA 4\'s)', cost: 150.00, category: 'office' },
+      { item: 'Ballpen (Black, 0.3mm)', cost: 10.00, category: 'office' },
+      { item: 'Ballpen (Black, 20pcs 0.5mm)', cost: 150.00, category: 'office' },
+      { item: 'Ballpen (Black, 0.7mm)', cost: 30.00, category: 'office' },
+      { item: 'Binder Clip (1 1/4"x32mm)', cost: 5.00, category: 'office' },
+      { item: 'Binder Clip (1 5/8"x41mm)', cost: 15.00, category: 'office' },
+      { item: 'Binder Clip (1"x25mm)', cost: 15.00, category: 'office' },
+      { item: 'Binder Clip (2"x51mm)', cost: 15.00, category: 'office' },
+      { item: 'Binder Clip (3/4"x19mm)', cost: 15.00, category: 'office' },
+      
+      // Hygiene Supplies
+      { item: 'Alcohol', cost: 660.00, category: 'hygiene' },
+      { item: 'Fabric Conditioner', cost: 12.00, category: 'hygiene' },
+      { item: 'Facemask', cost: 69.00, category: 'hygiene' },
+      { item: 'Hand Wash', cost: 163.00, category: 'hygiene' },
+      { item: 'Hand Towel', cost: 13.00, category: 'hygiene' },
+      { item: 'Tissue Paper (3 ply, 600 sheets)', cost: 32.00, category: 'hygiene' },
+      { item: 'Tissue Paper (interfolded hand towels)', cost: 97.00, category: 'hygiene' }
+];
+
+    // Function to generate meaningful transaction IDs
+    function generateTransactionId(category, itemName) {
+      let prefix = '';
+      
+      // Category prefix
+      switch(category) {
+        case 'cleaning':
+          prefix = 'CS'; // Cleaning Supplies
+          break;
+        case 'office':
+          prefix = 'OS'; // Office Supplies
+          break;
+        case 'hygiene':
+          prefix = 'HS'; // Hygiene Supplies
+          break;
+        default:
+          prefix = 'TX'; // Unknown category
+      }
+      
+      // Item-specific code (first letter of each word)
+      let itemCode = '';
+      const words = itemName.split(' ');
+      words.forEach(word => {
+        if (word.length > 0) {
+          itemCode += word.charAt(0).toUpperCase();
+        }
+      });
+      
+      // Add timestamp for uniqueness (only 2 digits)
+      const timestamp = Date.now().toString().slice(-2);
+      
+      return `${prefix}${itemCode}${timestamp}`;
+    }
+
+    const predefinedNames = [
+      "A. Bay", "J. Maranan", "Z. Cuasay-Sugay", "M. Seco", "S. Villaester", "K. Bacher", 
+      "D. Zoleta", "A. Luceño", "R. Limbo", "C. Ugay", "C. Panaligan", "C. Murillo"
+    ];
+
+    // Data will be loaded from database
+    let existingData = [];
+
+    function getStorageKey() {
+      const month = document.getElementById("reportMonth").value;
+      return "inventory_" + (month || "default");
+    }
+
+    function buildTable(data = []) {
+  const tbody = document.getElementById("inventoryBody");
+  tbody.innerHTML = "";
+  
+  // If no data, add 5 default empty rows for users to start with
+  if (data.length === 0) {
+    for (let i = 0; i < 5; i++) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><input type="checkbox" class="row-select"></td>
+        <td>
+          <select style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+            <option value="">Select Name</option>
+            ${predefinedNames.map(name => `
+              <option value="${name}">${name}</option>
+            `).join("")}
+          </select>
+        </td>
+        <td>
+          <select onchange="updateItemCost(this)" style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+            <option value="">Select Item</option>
+            ${items.map((item, index) => `
+              <option value="${index}">${item.item}</option>
+            `).join("")}
+          </select>
+        </td>
+        <td><input type="number" value="" min="0" onchange="updateRow(this)" style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+        <td><input type="date" value="" style="padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+        <td><input type="number" value="" min="0" step="0.01" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+        <td><input type="number" value="" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+        <td>
+          <div class="action-buttons">
+            <button class="btn btn-danger btn-sm" onclick="deleteRow(this)">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    }
+  } else {
+    // Display existing data
+  data.forEach(entry => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><input type="checkbox" class="row-select"></td>
+      <td>
+        <select style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+          <option value="">Select Name</option>
+          ${predefinedNames.map(name => `
+            <option value="${name}" ${entry.Name === name ? "selected" : ""}>${name}</option>
+          `).join("")}
+        </select>
+      </td>
+      <td>
+        <select onchange="updateItemCost(this)" style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+          <option value="">Select Item</option>
+          ${items.map((item, index) => `
+            <option value="${index}" ${entry.Item === item.item ? "selected" : ""}>${item.item}</option>
+          `).join("")}
+        </select>
+      </td>
+      <td><input type="number" value="${entry.Quantity || ''}" min="0" onchange="updateRow(this)" style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+      <td><input type="date" value="${entry['Date Issued'] || ''}" style="padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+      <td><input type="number" value="${entry.Cost || ''}" min="0" step="0.01" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+      <td><input type="number" value="${entry.Total || ''}" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+      <td>
+        <div class="action-buttons">
+          <button class="btn btn-danger btn-sm" onclick="deleteRow(this)">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  }
+  
+  updateTotals();
+  
+  // Apply current category filter after building the table
+  setTimeout(() => {
+    filterByCategory();
+  }, 100);
+}
+
+function addItem() {
+  const tbody = document.getElementById("inventoryBody");
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><input type="checkbox" class="row-select"></td>
+    <td>
+      <select style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+        <option value="">Select Name</option>
+        ${predefinedNames.map(name => `
+          <option value="${name}">${name}</option>
+        `).join("")}
+      </select>
+    </td>
+    <td>
+      <select onchange="updateItemCost(this)" style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+        <option value="">Select Item</option>
+        ${items.map((item, index) => `
+          <option value="${index}">${item.item}</option>
+        `).join("")}
+      </select>
+    </td>
+    <td><input type="number" value="" min="0" onchange="updateRow(this)" style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+    <td><input type="date" value="" style="padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+    <td><input type="number" value="" min="0" step="0.01" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+    <td><input type="number" value="" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+    <td>
+      <div class="action-buttons">
+        <button class="btn btn-danger btn-sm" onclick="deleteRow(this)">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    </td>
+  `;
+  tbody.appendChild(tr);
+}
+
+function updateItemCost(select) {
+  const row = select.parentElement.parentElement;
+  const itemIndex = select.value;
+  const costInput = getCell(row, 4).querySelector('input');
+  const quantityInput = getCell(row, 2).querySelector('input');
+  
+  if (itemIndex !== "") {
+    costInput.value = items[itemIndex].cost;
+    updateRow(quantityInput);
+  } else {
+    costInput.value = "";
+    getCell(row, 5).querySelector('input').value = "";
+  }
+}
+
+function updateRow(input) {
+  const row = input.parentElement.parentElement;
+  const quantity = parseFloat(input.value) || 0;
+  const cost = parseFloat(getCell(row, 4).querySelector('input').value) || 0;
+  const total = quantity * cost;
+  getCell(row, 5).querySelector('input').value = total.toFixed(2);
+  updateTotals();
+}
+
+function updateTotals() {
+  let grandQty = 0;
+  let grandTotal = 0;
+  
+  const rows = document.querySelectorAll("#inventoryBody tr");
+  rows.forEach(row => {
+    const quantity = parseFloat(getCell(row, 2).querySelector('input').value) || 0;
+    const total = parseFloat(getCell(row, 5).querySelector('input').value) || 0;
+    grandQty += quantity;
+    grandTotal += total;
+  });
+  
+  document.getElementById("grandQty").innerHTML = `<strong>${grandQty}</strong>`;
+  document.getElementById("grandTotal").innerHTML = `<strong>₱${grandTotal.toFixed(2)}</strong>`;
+}
+
+function deleteRow(button) {
+  button.parentElement.parentElement.parentElement.remove();
+  updateTotals();
+}
+
+function validateInventoryData(data) {
+  const errors = [];
+  
+  data.forEach((item, index) => {
+    if (!item.name || item.name.trim() === '') {
+      errors.push(`Row ${index + 1}: Name is required`);
+    }
+    
+    if (!item.item || item.item.trim() === '') {
+      errors.push(`Row ${index + 1}: Item is required`);
+    }
+    
+    if (!item.quantity || parseFloat(item.quantity) <= 0) {
+      errors.push(`Row ${index + 1}: Quantity must be greater than 0`);
+    }
+    
+    if (!item.dateIssued || item.dateIssued.trim() === '') {
+      errors.push(`Row ${index + 1}: Date issued is required`);
+    }
+    
+    if (item.cost && parseFloat(item.cost) < 0) {
+      errors.push(`Row ${index + 1}: Cost cannot be negative`);
+    }
+  });
+  
+  return errors;
+}
+
+function saveData() {
+  const data = [];
+  const rows = document.querySelectorAll("#inventoryBody tr");
+  
+  rows.forEach(row => {
+    const name = getCell(row, 0).querySelector('select').value;
+    const itemSelect = getCell(row, 1).querySelector('select');
+    const itemIndex = itemSelect.value;
+    const item = itemIndex !== "" ? items[itemIndex].item : "";
+    const quantity = getCell(row, 2).querySelector('input').value;
+    const dateIssued = getCell(row, 3).querySelector('input').value;
+    const cost = getCell(row, 4).querySelector('input').value;
+    const total = getCell(row, 5).querySelector('input').value;
+    
+    if (name && item && quantity && dateIssued) {
+      data.push({
+        name: name,
+        item: item,
+        quantity: quantity,
+        dateIssued: dateIssued,
+        cost: cost,
+        total: total
+      });
+    }
+  });
+  
+  // Validate data before saving
+  const validationErrors = validateInventoryData(data);
+  if (validationErrors.length > 0) {
+    showNotification('Please fix the following errors:\n\n' + validationErrors.join('\n'), 'error');
+    return;
+  }
+  
+  localStorage.setItem(getStorageKey(), JSON.stringify(data));
+}
+
+function saveDataToServer() {
+  const data = [];
+  const rows = document.querySelectorAll("#inventoryBody tr");
+  
+  rows.forEach(row => {
+    const name = getCell(row, 0).querySelector('select').value;
+    const item = getCell(row, 1).querySelector('select').selectedOptions[0]?.text || "";
+    const quantity = getCell(row, 2).querySelector('input').value;
+    const dateIssued = getCell(row, 3).querySelector('input').value;
+    const cost = getCell(row, 4).querySelector('input').value;
+    const total = getCell(row, 5).querySelector('input').value;
+    
+    if (name && item && quantity && dateIssued) {
+      data.push({
+        name: name,
+        item: item,
+        quantity: quantity,
+        dateIssued: dateIssued,
+        cost: cost,
+        total: total
+      });
+    }
+  });
+
+  if (data.length === 0) {
+    showNotification("Please add at least one entry before saving.", "warning");
+    return;
+  }
+
+  // Show loading state
+  const saveBtn = document.querySelector('.btn-success');
+  const originalText = saveBtn.innerHTML;
+  saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+  saveBtn.disabled = true;
+
+  // Create form data for POST request
+  const formData = new FormData();
+  formData.append('action', 'save');
+  formData.append('data', JSON.stringify(data));
+
+  // Send data to PHP server
+  fetch('index.php', {
+    method: 'POST',
+    body: formData
+  })
+  .then(response => {
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return response.json();
+  })
+  .then(result => {
+    if (result.status === 'success') {
+      showNotification(`✅ ${result.message}`, 'success');
+      // Reload data from server
+      loadDataFromServer();
+    } else {
+      showNotification('❌ Error: ' + result.message, 'error');
+    }
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    showNotification('Failed to save data. Please check your server connection and try again.', 'error');
+  })
+  .finally(() => {
+    // Restore button state
+    saveBtn.innerHTML = originalText;
+    saveBtn.disabled = false;
+  });
+}
+
+function exportToExcel() {
+  const data = [];
+  const rows = document.querySelectorAll("#inventoryBody tr");
+  
+  rows.forEach(row => {
+    const name = getCell(row, 0).querySelector('select').value;
+    const item = getCell(row, 1).querySelector('select').selectedOptions[0]?.text || "";
+    const quantity = getCell(row, 2).querySelector('input').value;
+    const dateIssued = getCell(row, 3).querySelector('input').value;
+    const cost = getCell(row, 4).querySelector('input').value;
+    const total = getCell(row, 5).querySelector('input').value;
+    
+    if (name && item && quantity && dateIssued) {
+      data.push([name, item, quantity, dateIssued, cost, total]);
+    }
+  });
+  
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Name', 'Item', 'No. of items', 'Date Issued', 'Item Cost', 'Total'],
+    ...data
+  ]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Inventory");
+  XLSX.writeFile(wb, "inventory_report.xlsx");
+}
+
+function generateYearlyInventory() {
+  const year = new Date().getFullYear();
+  const yearlyData = {};
+  
+  // Group data by item
+  const rows = document.querySelectorAll("#inventoryBody tr");
+  rows.forEach(row => {
+    const item = getCell(row, 1).querySelector('select').selectedOptions[0]?.text || "";
+    const quantity = parseFloat(getCell(row, 2).querySelector('input').value) || 0;
+    
+    if (item && quantity > 0) {
+      if (!yearlyData[item]) {
+        yearlyData[item] = 0;
+      }
+      yearlyData[item] += quantity;
+    }
+  });
+  
+  let html = `<div style="background: white; padding: 20px; border-radius: 10px; margin-top: 20px;">
+    <h3>Yearly Inventory Summary (${year})</h3>
+    <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+      <thead>
+        <tr style="background: #f8f9fa;">
+          <th style="padding: 10px; border: 1px solid #ddd;">Item</th>
+          <th style="padding: 10px; border: 1px solid #ddd;">Total Quantity</th>
+        </tr>
+      </thead>
+      <tbody>`;
+  
+  Object.entries(yearlyData).forEach(([item, quantity]) => {
+    html += `<tr>
+      <td style="padding: 10px; border: 1px solid #ddd;">${item}</td>
+      <td style="padding: 10px; border: 1px solid #ddd;">${quantity}</td>
+    </tr>`;
+  });
+  
+  html += '</tbody></table></div>';
+  document.getElementById("yearlyInventoryContainer").innerHTML = html;
+}
+
+function loadDataFromServer() {
+  // Load data from localStorage first (for immediate display)
+  const localData = localStorage.getItem(getStorageKey());
+  if (localData) {
+    try {
+      existingData = JSON.parse(localData);
+      buildTable(existingData);
+    } catch (e) {
+      console.error('Error parsing local data:', e);
+      existingData = [];
+      buildTable([]);
+    }
+  }
+  
+  // Try to load from server if available
+  fetch('index.php?action=load')
+    .then(response => response.json())
+    .then(result => {
+      if (result.status === 'success' && result.data) {
+        existingData = result.data;
+        buildTable(existingData);
+        // Update localStorage with server data
+        localStorage.setItem(getStorageKey(), JSON.stringify(existingData));
+      }
+    })
+    .catch(error => {
+      console.log('Server not available, using local data');
+      // If server fails, we already have local data displayed
+    });
+}
+
+// Sidebar toggle function
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
+  
+  sidebar.classList.toggle('collapsed');
+  mainContent.classList.toggle('expanded');
+  
+  // Save sidebar state to localStorage
+  const isCollapsed = sidebar.classList.contains('collapsed');
+  localStorage.setItem('sidebarCollapsed', isCollapsed);
+}
+
+// Load sidebar state on page load
+function loadSidebarState() {
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('mainContent');
+  const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true' || true; // Default to collapsed
+  
+  if (isCollapsed) {
+    sidebar.classList.add('collapsed');
+    mainContent.classList.add('expanded');
+  }
+}
+
+// User dropdown functions
+function toggleUserMenu() {
+  const dropdown = document.getElementById('userDropdown');
+  dropdown.classList.toggle('show');
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(event) {
+  const userProfile = document.querySelector('.user-profile');
+  const dropdown = document.getElementById('userDropdown');
+  
+  if (!userProfile.contains(event.target)) {
+    dropdown.classList.remove('show');
+  }
+});
+
+// Search and filter functions
+function filterInventory() {
+  const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
+  const rows = document.querySelectorAll('#inventoryBody tr');
+  
+  rows.forEach(row => {
+    const nameCell = getCell(row, 0)?.querySelector('select');
+    const itemCell = getCell(row, 1)?.querySelector('select');
+    
+    if (nameCell && itemCell) {
+      const nameText = nameCell.selectedOptions[0]?.text.toLowerCase() || '';
+      const itemText = itemCell.selectedOptions[0]?.text.toLowerCase() || '';
+      
+      if (searchTerm === '' || nameText.includes(searchTerm) || itemText.includes(searchTerm)) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    }
+  });
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  filterInventory();
+}
+
+function logout() {
+  if (confirm('Are you sure you want to logout?')) {
+    // Redirect to login page or home
+    window.location.href = 'index.html';
+  }
+}
+
+function printReceipt(onlySelected = false) {
+  try { updateTotals(); } catch (e) {}
+
+  const rows = onlySelected ? getSelectedRows() : document.querySelectorAll('#inventoryBody tr');
+  const receiptBody = document.getElementById('receiptBody');
+  const rNo = document.getElementById('rNo');
+  const rDate = document.getElementById('rDate');
+  const rTo = document.getElementById('rTo');
+  const rTotal = document.getElementById('rTotal');
+
+  // Set store info from footer content
+  const footer = document.querySelector('.footer');
+  const about = footer?.querySelector('.footer-section p:nth-of-type(1)')?.textContent || '';
+  const address = footer?.querySelector('.footer-section p:nth-of-type(3)')?.textContent || '';
+  const tag = footer?.querySelector('.footer-bottom p')?.textContent || '';
+  document.getElementById('storeName').textContent = 'Provincial Internal Audit Service Office - Quezon Province';
+  document.getElementById('storeAddress').textContent = address || 'Ground Floor of the Social Services Building, Merchan Street, Capitol Compound, 4301';
+  document.getElementById('storeContacts').textContent = '';
+
+  // Number and date
+  rNo.textContent = getNextReceiptNumber();
+  rDate.textContent = new Date().toLocaleDateString();
+
+  // Recipient and signatures
+  const providedRecipient = document.getElementById('recipientName')?.value || '';
+  rTo.textContent = providedRecipient || '';
+  document.getElementById('rPreparedBy').textContent = document.getElementById('preparedBy')?.value || '';
+  document.getElementById('rReceivedBy').textContent = document.getElementById('receivedBy')?.value || '';
+
+  // Build table
+  receiptBody.innerHTML = '';
+  let total = 0;
+  const itemsOut = [];
+  rows.forEach(row => {
+    const nameSel = getCell(row, 0)?.querySelector('select');
+    const nameText = nameSel?.selectedOptions?.[0]?.text || nameSel?.value || '';
+    const itemSelect = getCell(row, 1)?.querySelector('select');
+    const itemText = itemSelect?.selectedOptions?.[0]?.text || '';
+    const qtyInput = getCell(row, 2)?.querySelector('input');
+    const qty = parseFloat(qtyInput?.value || '0');
+    const dateIssued = getCell(row, 3)?.querySelector('input')?.value || '';
+    const unitCostInput = getCell(row, 4)?.querySelector('input');
+    const unitCost = parseFloat(unitCostInput?.value || '0');
+    const lineTotal = qty * unitCost;
+    if (!itemText) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${nameText}</td><td>${itemText}</td><td>${qty}</td><td>₱${isFinite(unitCost) ? unitCost.toFixed(2) : ''}</td><td>${dateIssued}</td><td>₱${isFinite(lineTotal) ? lineTotal.toFixed(2) : ''}</td>`;
+    receiptBody.appendChild(tr);
+    if (isFinite(lineTotal)) total += lineTotal;
+    itemsOut.push({ name: nameText, item: itemText, dateIssued, quantity: qty, cost: unitCost, total: lineTotal });
+  });
+  rTotal.textContent = `₱${total.toFixed(2)}`;
+
+  if (!receiptBody.children.length) {
+    showNotification('Nothing to print. Please select items and quantities first.', 'warning');
+    return;
+  }
+
+  saveReceiptHistory({ 
+    number: rNo.textContent, 
+    date: new Date().toISOString(), 
+    to: rTo.textContent, 
+    prepared_by: document.getElementById('preparedBy')?.value || '',
+    received_by: document.getElementById('receivedBy')?.value || '',
+    total, 
+    items: itemsOut 
+  });
+
+  setTimeout(() => window.print(), 50);
+}
+
+function toggleSelectAll(cb) {
+  document.querySelectorAll('.row-select').forEach(c => c.checked = cb.checked);
+}
+
+function getSelectedRows() {
+  const all = Array.from(document.querySelectorAll('#inventoryBody tr'));
+  const selected = all.filter(r => r.querySelector('.row-select')?.checked);
+  return selected.length ? selected : all;
+}
+
+function getColumnOffset(row) {
+  return row.querySelector('.row-select') ? 1 : 0;
+}
+
+function getCell(row, baseIndex) {
+  const offset = getColumnOffset(row);
+  return row.cells[baseIndex + offset];
+}
+
+function getNextReceiptNumber() {
+  const today = new Date().toISOString().slice(0,10);
+  const key = `receipt_counter_${today}`;
+  let n = parseInt(localStorage.getItem(key) || '0', 10) + 1;
+  localStorage.setItem(key, String(n));
+  return `${today.replace(/-/g,'')}-${String(n).padStart(3,'0')}`;
+}
+
+async function exportReceiptPDF() {
+  const area = document.getElementById('receiptPrintArea');
+  area.style.display = 'block';
+  await new Promise(r => setTimeout(r, 30));
+  const canvas = await html2canvas(area, { scale: 2 });
+  const imgData = canvas.toDataURL('image/png');
+  const pdf = new jspdf.jsPDF('p','mm','a4');
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const imgWidth = pageWidth - 20;
+  const imgHeight = canvas.height * imgWidth / canvas.width;
+  pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, Math.min(imgHeight, pageHeight-20));
+  pdf.save('receipt.pdf');
+  area.style.display = '';
+}
+
+function saveReceiptHistory(payload) {
+  const list = JSON.parse(localStorage.getItem('receipt_history') || '[]');
+  list.unshift(payload);
+  localStorage.setItem('receipt_history', JSON.stringify(list.slice(0,100)));
+}
+
+// Category filtering functionality
+function filterByCategory() {
+  const selectedCategory = document.getElementById('categoryFilter').value;
+  const rows = document.querySelectorAll('#inventoryBody tr');
+  
+  rows.forEach(row => {
+    const itemSelect = getCell(row, 1)?.querySelector('select');
+    if (itemSelect) {
+      const selectedIndex = itemSelect.value;
+      const item = selectedIndex !== "" ? items[selectedIndex] : null;
+      
+      if (selectedCategory === 'all' || !item || item.category === selectedCategory) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    }
+  });
+  
+  // Update totals after filtering
+  updateTotals();
+}
+
+// Enhanced addItem function to respect category filter
+function addItem() {
+  const tbody = document.getElementById("inventoryBody");
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td><input type="checkbox" class="row-select"></td>
+    <td>
+      <select style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+        <option value="">Select Name</option>
+        ${predefinedNames.map(name => `
+          <option value="${name}">${name}</option>
+        `).join("")}
+      </select>
+    </td>
+    <td>
+      <select onchange="updateItemCost(this)" style="width: 100%; padding: 5px; border: 1px solid #ddd; border-radius: 3px;">
+        <option value="">Select Item</option>
+        ${items.map((item, index) => `
+          <option value="${index}">${item.item}</option>
+        `).join("")}
+      </select>
+    </td>
+    <td><input type="number" value="" min="0" onchange="updateRow(this)" style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+    <td><input type="date" value="" style="padding: 5px; border: 1px solid #ddd; border-radius: 3px;"></td>
+    <td><input type="number" value="" min="0" step="0.01" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+    <td><input type="number" value="" readonly style="width: 80px; padding: 5px; border: 1px solid #ddd; border-radius: 3px; background-color: #f8f9fa;"></td>
+    <td>
+      <div class="action-buttons">
+        <button class="btn btn-success btn-sm" onclick="recordTransaction(this)" title="Record Transaction">
+          <i class="fas fa-check"></i>
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRow(this)">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>
+    </td>
+  `;
+  tbody.appendChild(tr);
+  
+  // Apply current filter to the new row
+  filterByCategory();
+}
+
+// Record transaction function
+function recordTransaction(button) {
+  const row = button.closest('tr');
+  const cells = row.cells;
+  
+  // Get form data
+  const name = cells[1].querySelector('select').value;
+  const itemIndex = cells[2].querySelector('select').value;
+  const quantity = cells[3].querySelector('input').value;
+  const date = cells[4].querySelector('input').value;
+  
+  // Validation
+  if (!name || !itemIndex || !quantity || !date) {
+    showNotification('Please fill in all fields before recording transaction.', 'error');
+    return;
+  }
+  
+  if (parseInt(quantity) <= 0) {
+    showNotification('Quantity must be greater than 0.', 'error');
+    return;
+  }
+  
+  // Get item details
+  const item = items[parseInt(itemIndex)];
+  if (!item) {
+    showNotification('Please select a valid item.', 'error');
+    return;
+  }
+  
+  // Create transaction
+  const transaction = {
+    id: generateTransactionId(item.category, item.item),
+    date: new Date().toISOString().slice(0, 19).replace('T', ' '),
+    item: item.item,
+    category: item.category,
+    quantity: parseInt(quantity),
+    user: name,
+    transactionDate: date
+  };
+  
+  // Save to localStorage
+  saveTransactionToHistory(transaction);
+  
+  // Show success message
+  showNotification(`Transaction recorded: ${quantity} ${item.item} taken by ${name}`, 'success');
+  
+  // Clear the form fields but keep the row
+  cells[1].querySelector('select').value = '';
+  cells[2].querySelector('select').value = '';
+  cells[3].querySelector('input').value = '';
+  cells[4].querySelector('input').value = '';
+  cells[5].querySelector('input').value = '';
+  cells[6].querySelector('input').value = '';
+  
+  // Update totals
+  updateTotals();
+}
+
+// Save transaction to history
+function saveTransactionToHistory(transaction) {
+  let history = JSON.parse(localStorage.getItem('inventoryHistory') || '[]');
+  history.unshift(transaction); // Add to beginning of array
+  
+  // Keep only last 1000 transactions
+  if (history.length > 1000) {
+    history = history.slice(0, 1000);
+  }
+  
+  localStorage.setItem('inventoryHistory', JSON.stringify(history));
+}
+
+// Record all transactions function
+function recordAllTransactions() {
+  const rows = document.querySelectorAll("#inventoryBody tr");
+  let recordedCount = 0;
+  let errorCount = 0;
+  
+  rows.forEach(row => {
+    const cells = row.cells;
+    if (cells.length === 0) return;
+    
+    const name = cells[1].querySelector('select').value;
+    const itemIndex = cells[2].querySelector('select').value;
+    const quantity = cells[3].querySelector('input').value;
+    const date = cells[4].querySelector('input').value;
+    
+    // Validation
+    if (!name || !itemIndex || !quantity || !date) {
+      errorCount++;
+      return;
+    }
+    
+    if (parseInt(quantity) <= 0) {
+      errorCount++;
+      return;
+    }
+    
+    // Get item details
+    const item = items[parseInt(itemIndex)];
+    if (!item) {
+      errorCount++;
+      return;
+    }
+    
+    // Create transaction
+    const transaction = {
+      id: generateTransactionId(item.category, item.item),
+      date: new Date().toISOString().slice(0, 19).replace('T', ' '),
+      item: item.item,
+      category: item.category,
+      quantity: parseInt(quantity),
+      user: name,
+      transactionDate: date
+    };
+    
+    // Save to localStorage
+    saveTransactionToHistory(transaction);
+    recordedCount++;
+  });
+  
+  if (recordedCount > 0) {
+    showNotification(`Successfully recorded ${recordedCount} transactions to history!`, 'success');
+    // Clear form fields but keep rows for new entries
+    const rows = document.querySelectorAll("#inventoryBody tr");
+    rows.forEach(row => {
+      const cells = row.cells;
+      if (cells.length >= 7) {
+        cells[1].querySelector('select').value = '';
+        cells[2].querySelector('select').value = '';
+        cells[3].querySelector('input').value = '';
+        cells[4].querySelector('input').value = '';
+        cells[5].querySelector('input').value = '';
+        cells[6].querySelector('input').value = '';
+      }
+    });
+    updateTotals();
+  } else {
+    showNotification('No valid transactions to record. Please fill in all fields.', 'error');
+  }
+  
+  if (errorCount > 0) {
+    showNotification(`${errorCount} rows were skipped due to incomplete data.`, 'error');
+  }
+}
+
+// Notification system
+function showNotification(message, type = 'info') {
+  // Create notification element
+  const notification = document.createElement('div');
+  notification.className = `notification ${type}`;
+  notification.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: ${type === 'success' ? '#4CAF50' : type === 'error' ? '#f44336' : '#2196F3'};
+    color: white;
+    padding: 15px 20px;
+    border-radius: 5px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    z-index: 10000;
+    font-weight: 500;
+    max-width: 300px;
+    word-wrap: break-word;
+  `;
+  notification.textContent = message;
+  
+  document.body.appendChild(notification);
+  
+  // Remove after 3 seconds
+  setTimeout(() => {
+    if (notification.parentNode) {
+      notification.parentNode.removeChild(notification);
+    }
+  }, 3000);
+}
+
+// Load data on page load
+window.onload = function() {
+  // Load sidebar state
+  loadSidebarState();
+  
+  // Set current month as default
+  const now = new Date();
+  const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  document.getElementById("reportMonth").value = currentMonth;
+  
+  // Load data from server
+  loadDataFromServer();
+};
+  </script>
+</body>
+</html>

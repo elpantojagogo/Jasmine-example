@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test History System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .btn {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        .btn:hover {
+            background: #45a049;
+        }
+        .btn-secondary {
+            background: #6c757d;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .status {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+            background: #e8f5e8;
+            border: 1px solid #4CAF50;
+        }
+        .error {
+            background: #ffebee;
+            border-color: #f44336;
+        }
+        .info {
+            background: #e3f2fd;
+            border-color: #2196F3;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            border: 1px solid #e9ecef;
+        }
+        .actions {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>History System Test</h1>
+        <p>This page demonstrates how the history system works with the inventory management system.</p>
+        
+        <div class="actions">
+            <h3>Test Actions</h3>
+            <button class="btn" onclick="addSampleData()">Add Sample Transaction Data</button>
+            <button class="btn btn-secondary" onclick="clearData()">Clear All Data</button>
+            <button class="btn" onclick="viewCurrentData()">View Current Data</button>
+            <button class="btn" onclick="openHistory()">Open History Page</button>
+        </div>
+
+        <div id="status" class="status" style="display: none;"></div>
+
+        <div id="dataDisplay" style="display: none;">
+            <h3>Current localStorage Data:</h3>
+            <pre id="dataContent"></pre>
+        </div>
+
+        <div class="info">
+            <h3>How it works:</h3>
+            <ol>
+                <li><strong>Add Sample Data:</strong> Creates sample transaction records in localStorage</li>
+                <li><strong>Open History Page:</strong> Opens the history.html page to see the data</li>
+                <li><strong>Real-time Updates:</strong> The history page automatically refreshes when data changes</li>
+                <li><strong>Data Persistence:</strong> All data is stored in localStorage and persists between sessions</li>
+            </ol>
+        </div>
+
+        <div class="info">
+            <h3>Transaction ID System:</h3>
+            <p>The system now uses meaningful transaction IDs:</p>
+            <ul>
+                <li><strong>CS</strong> = Cleaning Supplies (e.g., CSAF = Cleaning Supplies + Air Freshener)</li>
+                <li><strong>OS</strong> = Office Supplies (e.g., OSB = Office Supplies + Battery)</li>
+                <li><strong>HS</strong> = Hygiene Supplies (e.g., HSA = Hygiene Supplies + Alcohol)</li>
+            </ul>
+            <p><strong>Format:</strong> [Category Code][Item Code][Timestamp]</p>
+        </div>
+
+        <div class="info">
+            <h3>Integration with index.html:</h3>
+            <p>When you use the inventory management system (index.html) to record transactions:</p>
+            <ul>
+                <li>Each transaction is automatically saved to localStorage with key 'inventoryHistory'</li>
+                <li>The history.html page reads this data and displays it in real-time</li>
+                <li>You can filter, search, and export the transaction history</li>
+                <li>The system automatically refreshes every 30 seconds to catch new transactions</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Function to generate meaningful transaction IDs for testing
+        function generateSampleTransactionId(category, itemName) {
+            let prefix = '';
+            
+            // Category prefix
+            switch(category) {
+                case 'cleaning':
+                    prefix = 'CS'; // Cleaning Supplies
+                    break;
+                case 'office':
+                    prefix = 'OS'; // Office Supplies
+                    break;
+                case 'hygiene':
+                    prefix = 'HS'; // Hygiene Supplies
+                    break;
+                default:
+                    prefix = 'TX'; // Unknown category
+            }
+            
+            // Item-specific code (first letter of each word)
+            let itemCode = '';
+            const words = itemName.split(' ');
+            words.forEach(word => {
+                if (word.length > 0) {
+                    itemCode += word.charAt(0).toUpperCase();
+                }
+            });
+            
+            // Add timestamp for uniqueness (only 2 digits)
+            const timestamp = Date.now().toString().slice(-2);
+            
+            return `${prefix}${itemCode}${timestamp}`;
+        }
+
+        function showStatus(message, type = 'success') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+            
+            setTimeout(() => {
+                status.style.display = 'none';
+            }, 5000);
+        }
+
+        function addSampleData() {
+            const sampleData = [
+                {
+                    id: generateSampleTransactionId('cleaning', 'Air Freshener'),
+                    date: new Date().toISOString().slice(0, 19).replace('T', ' '),
+                    item: 'Air Freshener',
+                    category: 'cleaning',
+                    quantity: 2,
+                    user: 'A. Bay',
+                    transactionDate: new Date().toISOString().split('T')[0]
+                },
+                {
+                    id: generateSampleTransactionId('hygiene', 'Alcohol'),
+                    date: new Date(Date.now() - 3600000).toISOString().slice(0, 19).replace('T', ' '),
+                    item: 'Alcohol',
+                    category: 'hygiene',
+                    quantity: 1,
+                    user: 'J. Maranan',
+                    transactionDate: new Date(Date.now() - 3600000).toISOString().split('T')[0]
+                },
+                {
+                    id: generateSampleTransactionId('office', 'Battery (AA 4\'s)'),
+                    date: new Date(Date.now() - 7200000).toISOString().slice(0, 19).replace('T', ' '),
+                    item: 'Battery (AA 4\'s)',
+                    category: 'office',
+                    quantity: 4,
+                    user: 'Z. Cuasay-Sugay',
+                    transactionDate: new Date(Date.now() - 7200000).toISOString().split('T')[0]
+                }
+            ];
+
+            // Get existing data or create new array
+            let existingData = JSON.parse(localStorage.getItem('inventoryHistory') || '[]');
+            
+            // Add new sample data
+            existingData.unshift(...sampleData);
+            
+            // Keep only last 1000 transactions
+            if (existingData.length > 1000) {
+                existingData = existingData.slice(0, 1000);
+            }
+            
+            // Save to localStorage
+            localStorage.setItem('inventoryHistory', JSON.stringify(existingData));
+            
+            showStatus(`Added ${sampleData.length} sample transactions successfully!`);
+            viewCurrentData();
+        }
+
+        function clearData() {
+            localStorage.removeItem('inventoryHistory');
+            showStatus('All data cleared successfully!', 'info');
+            document.getElementById('dataDisplay').style.display = 'none';
+        }
+
+        function viewCurrentData() {
+            const data = localStorage.getItem('inventoryHistory');
+            const display = document.getElementById('dataDisplay');
+            const content = document.getElementById('dataContent');
+            
+            if (data) {
+                const parsedData = JSON.parse(data);
+                content.textContent = JSON.stringify(parsedData, null, 2);
+                display.style.display = 'block';
+                showStatus(`Found ${parsedData.length} transactions in localStorage`, 'info');
+            } else {
+                content.textContent = 'No data found in localStorage';
+                display.style.display = 'block';
+                showStatus('No data found in localStorage', 'error');
+            }
+        }
+
+        function openHistory() {
+            window.open('history.html', '_blank');
+        }
+
+        // Check if data exists on page load
+        window.onload = function() {
+            const data = localStorage.getItem('inventoryHistory');
+            if (data) {
+                const parsedData = JSON.parse(data);
+                if (parsedData.length > 0) {
+                    showStatus(`Found ${parsedData.length} existing transactions in localStorage`, 'info');
+                }
+            }
+        };
+    </script>
+</body>
+</html
